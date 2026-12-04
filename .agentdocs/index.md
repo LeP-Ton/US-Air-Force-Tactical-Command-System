@@ -1,5 +1,9 @@
 # 项目文档索引
 
+## 当前需求
+
+`workflow/REQ-20261204180049-usaf-monorepo/README.md` - 美国空军战术指挥系统探索版。涵盖 npm Workspaces、系列入口与 F-35A、F-35B 可玩闭环。变更、验证和待验收项见需求入口。
+
 ## 设计提案与废案
 `proposals/20260903234232-explore-escalating-campaign-rewards.md` - 会话-9：归档精简前的任务奖励系统，完整记录 INTEL/STRIKE/SEAD/COMMAND STRIKE 直接收益、Enemy Alert 跨任务雷达增幅、Enemy Adaptation 历史航迹画像及三类 Final Strike 增援；仅在复盘或重新探索双向升级体系时读取，不代表当前实现。
 `proposals/20260902112715-explore-remove-intel-quality.md` - 会话-119提出、会话-121采纳的“移除情报质量百分比、仅保留 INTEL 分级权限”设计来源；重新评估固定有限情报参数或回退方案时读取，最终实现以会话-121 workflow 为准。

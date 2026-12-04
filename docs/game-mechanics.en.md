@@ -2,7 +2,7 @@
 
 [简体中文](game-mechanics.md) | [English](game-mechanics.en.md)
 
-This is the sole documentation source for exact rules, values, thresholds, and state transitions in the current version. See [README.en.md](../README.en.md) for design goals, system philosophy, architecture boundaries, and extension principles. Implemented changes and code diffs are recorded under `.agentdocs/workflow/`.
+This is the sole documentation source for exact rules, values, thresholds, and state transitions in the current version. See [README.en.md](../apps/f117/README.en.md) for design goals, system philosophy, architecture boundaries, and extension principles. Implemented changes and code diffs are recorded under `.agentdocs/workflow/`.
 
 ## 1. Objective
 

@@ -1,0 +1,65 @@
+:root {
+  color-scheme: dark;
+  font-family: "Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #e9f1ee;
+  background: #0b1316;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  --rule: #30464a;
+  --quiet: #aabec0;
+  --signal: #9be6d0;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+h1, p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
+.portal { max-width: 1420px; margin: 0 auto; padding: 0 clamp(18px, 5vw, 72px) 48px; }
+.site-header {
+  min-height: 72px; border-bottom: 1px solid var(--rule); display: flex;
+  align-items: center; justify-content: space-between; gap: 12px;
+}
+.platform { font: 650 clamp(.72rem, 1.4vw, .85rem) var(--mono); color: var(--signal); }
+.languages { display: flex; gap: 5px; }
+.languages button { border: 1px solid var(--rule); border-radius: 3px; padding: .44rem .63rem; color: var(--quiet); background: #132125; font-size: .75rem; white-space: nowrap; }
+.languages button[aria-pressed="true"] { color: var(--signal); border-color: var(--signal); }
+.intro { position: relative; isolation: isolate; display: flex; align-items: center; overflow: hidden; min-height: clamp(220px, 26vw, 370px); border-bottom: 1px solid var(--rule); }
+.intro-copy { position: relative; z-index: 1; padding: 34px 0; width: min(850px, 81%); }
+.intro h1 { font-size: clamp(2rem, 6.4vw, 5.65rem); font-weight: 780; line-height: 1.12; letter-spacing: -.035em; text-wrap: balance; }
+.intro h1 span { display: inline-block; }
+html[lang="en"] .intro h1 { font-size: clamp(2rem, 6.2vw, 5.5rem); }
+.intro p { color: var(--quiet); font-size: clamp(.93rem, 2vw, 1.18rem); margin-top: 16px; }
+.hero-plot {
+  position: absolute; right: -3%; top: -18%; height: 145%; width: 63%; opacity: .65;
+  background: radial-gradient(ellipse at 63% 48%, #24514a 0, #102022 42%, transparent 72%),
+    repeating-linear-gradient(0deg, transparent 0 23px, #3c5b6038 24px 25px),
+    repeating-linear-gradient(90deg, transparent 0 23px, #3c5b6038 24px 25px);
+  mask-image: linear-gradient(90deg, transparent, black 32%, black);
+}
+.plot-ring { position: absolute; left: 63%; top: 48%; transform: translate(-50%, -50%); border: 1px solid #56837d; border-radius: 50%; aspect-ratio: 1; }
+.plot-ring.one { width: 22%; }
+.plot-ring.two { width: 40%; }
+.plot-ring.three { width: 59%; border-style: dashed; }
+.plot-cross { position: absolute; left: 45%; top: 48%; width: 36%; border-top: 1px solid #6e9d95; }
+.plot-signal { position: absolute; top: 39%; left: 72%; width: 8px; height: 8px; background: var(--signal); border-radius: 50%; box-shadow: 0 0 20px var(--signal); }
+.chapters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-top: 18px; }
+.chapter {
+  --chapter-accent: #91e0ca;
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: 8px; padding: clamp(16px, 2.35vw, 30px); color: inherit; text-decoration: none; min-width: 0;
+  background: linear-gradient(143deg, #172a2e 0%, #101d21 53%, #101a1e 100%);
+  border: 1px solid var(--rule); border-top: 2px solid var(--chapter-accent);
+}
+.chapter.fleet { --chapter-accent: #a3cbf3; }
+.chapter.bases { --chapter-accent: #f1c082; }
+.chapter:hover { border-color: var(--chapter-accent); background: linear-gradient(143deg, #203439, #132327 65%); }
+.unit { font: 650 .72rem/1.45 var(--mono); letter-spacing: .035em; color: var(--chapter-accent); }
+.aircraft { font: 720 clamp(2.25rem, 5vw, 4.25rem)/1 var(--mono); letter-spacing: -.07em; color: var(--chapter-accent); margin: .35rem 0; }
+.chapter-title { font-size: clamp(1.05rem, 1.65vw, 1.37rem); font-weight: 700; }
+.chapter p { color: var(--quiet); font-size: .9rem; line-height: 1.55; margin: 3px 0 14px; }
+.enter { margin-top: auto; border-top: 1px solid var(--rule); padding-top: .8rem; width: 100%; display: flex; justify-content: space-between; gap: 6px; color: var(--chapter-accent); font-size: .88rem; font-weight: 650; }
+@media (max-width: 760px) {
+  .chapters { grid-template-columns: minmax(0, 1fr); }
+  .intro { min-height: 205px; }
+  .hero-plot { right: -15%; width: 94%; opacity: .5; }
+  .chapter p { margin-bottom: 7px; }
+}

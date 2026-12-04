@@ -1,28 +1,22 @@
 {
-  "name": "f117-tactical-command-system",
+  "name": "us-air-force-tactical-command-system",
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "typecheck": "tsc -b --pretty false",
-    "test": "vitest run",
-    "test:watch": "vitest"
-  },
-  "dependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.14",
-    "typescript": "~5.7.3",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "dev:f117": "npm run dev -w apps/f117",
+    "dev:f35a": "npm run dev -w apps/f35a",
+    "dev:f35b": "npm run dev -w apps/f35b",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "tsc --noEmit && npm run build --workspaces --if-present && vite build && node scripts/assemble-pages.mjs",
+    "preview": "vite preview"
   },
   "devDependencies": {
-    "@testing-library/jest-dom": "^6.6.3",
-    "@testing-library/react": "^16.1.0",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
-    "jsdom": "^25.0.1",
-    "vitest": "^2.1.9"
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.3",
+    "vite": "^5.4.14"
   }
 }

@@ -1,0 +1,12 @@
+{
+  "name": "@usaf/terminal",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./style.css": "./src/style.css"
+  },
+  "dependencies": {"@usaf/sim-core": "0.1.0"},
+  "peerDependencies": {"react": "^18.3.1"}
+}

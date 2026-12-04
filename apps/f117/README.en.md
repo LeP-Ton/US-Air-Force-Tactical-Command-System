@@ -4,8 +4,8 @@
 
 A military simulation game built around limited intelligence, route-planning puzzles, and cross-mission dynamic planning. The player does not directly pilot the aircraft. Instead, they act as a mission commander who plans the F-117's ingress, strike, and extraction route, then adjusts only the future legs while the mission continues to run.
 
-- Play online: <https://lep-ton.github.io/F-117-Tactical-Command-System/>
-- Exact rules and values: [Game Mechanics Manual](docs/game-mechanics.en.md)
+- Play online: <https://lep-ton.github.io/US-Air-Force-Tactical-Command-System/f117/>
+- Exact rules and values: [Game Mechanics Manual](../../docs/game-mechanics.en.md)
 - Stack: React 18, TypeScript, Vite, HTML Canvas, and Vitest
 - In-game languages: Simplified Chinese / English, selectable from the language popover on every screen
 
@@ -89,7 +89,7 @@ A mission consists of planning, continuous execution, strike, extraction, and se
 
 All mission types share this flight-level success condition. INTEL, SEAD, and COMMAND STRIKE describe strategic effects on the network, not separate flyover, reconnaissance, or radar-destruction objective models.
 
-See the [Game Mechanics Manual](docs/game-mechanics.en.md) for exact attack distance, speed, fuel, failure, and waypoint-editing rules.
+See the [Game Mechanics Manual](../../docs/game-mechanics.en.md) for exact attack distance, speed, fuel, failure, and waypoint-editing rules.
 
 ## 4. Mission Network and Strategic Rewards
 
@@ -107,7 +107,7 @@ Precursor missions intentionally operate on four orthogonal dimensions:
 
 Better intelligence does not mean weaker radars, and smaller coverage does not mean slower scanning. Rewards stay separate so the difference between seeing a danger and physically weakening it remains legible.
 
-The exact reward multipliers, node states, and final-defense rules are canonical in the [mission-network section of the mechanics manual](docs/game-mechanics.en.md).
+The exact reward multipliers, node states, and final-defense rules are canonical in the [mission-network section of the mechanics manual](../../docs/game-mechanics.en.md).
 
 ## 5. Map, Terrain, and Dynamic Weather
 
@@ -127,7 +127,7 @@ Weather cells move and change size, intensity, and type. Severe weather can redu
 
 Weather is derived deterministically from initial parameters and absolute mission time, not frame rate. Fixed-horizon forecasts with deliberate error let the player plan an interception with future weather while preserving uncertainty. A forecast is not a rolling feed of future truth.
 
-Weather types, speed penalties, detection stacking, and forecast-error rules live in the [Game Mechanics Manual](docs/game-mechanics.en.md).
+Weather types, speed penalties, detection stacking, and forecast-error rules live in the [Game Mechanics Manual](../../docs/game-mechanics.en.md).
 
 ## 6. Radar, Air-Defense Command, and Engagement
 
@@ -160,7 +160,7 @@ Damaging the command link does not switch radars off or remove local fire contro
 
 The normal player view exposes only THREAT WARNING stages for suspected search, sustained tracking, lock, and missile inbound. It does not identify the exact radar source. The player must use route context, radar reports, and warning changes to decide how to break continuous Contact.
 
-Radar values, action thresholds, Contact lifetime, command-link formulas, and missile-guidance conditions are canonical in the [Game Mechanics Manual](docs/game-mechanics.en.md).
+Radar values, action thresholds, Contact lifetime, command-link formulas, and missile-guidance conditions are canonical in the [Game Mechanics Manual](../../docs/game-mechanics.en.md).
 
 ## 7. Intelligence Access and Observability
 
@@ -184,7 +184,7 @@ Cross-mission state now contains only four direct rewards: INTEL access, Radar S
 
 The Final Strike always adds a reserve target-area Fire Control radar and continues to apply previously earned scan, coverage, command-link, and intelligence effects. It does not add extra radars from failure count or flown-route history, so every final-defense change remains traceable to a chosen mission type.
 
-Exact reward multipliers and target-area guard rules live in the [Game Mechanics Manual](docs/game-mechanics.en.md). The earlier bidirectional-escalation system is archived as an exploration proposal and is no longer part of the current rules.
+Exact reward multipliers and target-area guard rules live in the [Game Mechanics Manual](../../docs/game-mechanics.en.md). The earlier bidirectional-escalation system is archived as an exploration proposal and is no longer part of the current rules.
 
 ## 9. Operation Code and Deterministic Generation
 
@@ -194,7 +194,7 @@ Stream isolation is an important extension rule: adding a weather parameter must
 
 After generating base content, the game applies mission effects, the Final Strike target-area guard, and safety constraints in a fixed order. Player intelligence is generated last so it always describes the final deployment rather than the unmodified base radars.
 
-The exact hash, sub-Seed names, and preparation order are defined in the [Game Mechanics Manual](docs/game-mechanics.en.md).
+The exact hash, sub-Seed names, and preparation order are defined in the [Game Mechanics Manual](../../docs/game-mechanics.en.md).
 
 ## 10. Debrief, Persistence, Events, and Audio
 
@@ -263,8 +263,8 @@ The `main` branch is built and deployed to GitHub Pages by GitHub Actions. Vite 
 
 - [README.md](README.md): Chinese design philosophy, system relationships, architecture, and development entry point.
 - [README.en.md](README.en.md): this English design and development document.
-- [docs/game-mechanics.md](docs/game-mechanics.md): the sole Chinese documentation source for exact rules and values.
-- [docs/game-mechanics.en.md](docs/game-mechanics.en.md): the equivalent English rules manual.
+- [docs/game-mechanics.md](../../docs/game-mechanics.md): the sole Chinese documentation source for exact rules and values.
+- [docs/game-mechanics.en.md](../../docs/game-mechanics.en.md): the equivalent English rules manual.
 - `.agentdocs/workflow/`: implemented changes and complete diffs.
 - `.agentdocs/proposals/`: unimplemented or rejected designs.
 

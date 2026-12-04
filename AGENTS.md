@@ -1,12 +1,20 @@
 # 项目整体认知
 
-## 基本信息
+## 系列仓库
+
+- 系列名称为「美国空军战术指挥系统」（U.S. Air Force Tactical Command System）。终端由空军运营，F-35B 以海军陆战队联合席位参与。
+- 根目录为 npm Workspaces 仓库。系列入口在 `portal/`，静态构建将三个篇章汇入根目录的 `dist/`。开发入口为 `npm run dev`，可用 `npm run dev:f117`、`npm run dev:f35a`、`npm run dev:f35b` 独立运行篇章。
+- 篇章位于 `apps/f117/`、`apps/f35a/`、`apps/f35b/`。F-117 的游戏规则见下文。F-35A 管理机队、多轮出动与情报准确度。F-35B 管理基地、跨基地回收及当地保障。
+- `packages/sim-core/` 提供共享的种子和航段数学。F-35A 和 F-35B 共用 `packages/terminal/` 的地图绘制与终端界面。各篇章分别拥有战役规则及存档格式。
+- 系列导航与本地运行方式见根目录 `README.md`。F-117 的中英文原设计文档现位于 `apps/f117/`。
+
+## F-117 篇章基本信息
 - 项目名称：`F-117 Tactical Command System`（中文名：`F-117 战术指挥系统`，包名：`f117-tactical-command-system`）。
 - 产品定位为解谜与动态规划导向的军事模拟游戏；玩家常驻任务面板应模拟作战指挥终端，只呈现态势、情报、告警和指令，不直接解释精确规则、概率公式或程序生成元信息；完整机制统一放入说明文档，首次操作路径可由独立、可退出的情境式引导覆盖。
 - 首次访问提供运行在真实生成任务上的七步情境式任务引导，通过高亮任务网络、规划、航线与执行态势教授核心闭环；顶部“任务引导”按钮可直接启动或重新开始引导，不再提供独立操作说明弹窗；引导只观察界面与任务状态，不暂停模拟、不代替玩家操作，也不进入 Run、Seed 或复盘数据。
 - 当前状态：已完成 Phase 0–12；当前产品聚焦有限情报下的动态航线规划，任务网络选择会通过情报权限、雷达覆盖、扫描速率与 Commander 协调持续改变后续任务及 Final Strike。
 
-## 技术选型与核心架构
+## F-117 技术选型与核心架构
 - 客户端采用 React 18、TypeScript、Vite 与 HTML Canvas；测试采用 Vitest。
 - 核心分层为 `core`（基础设施）、`domain`（纯领域逻辑）、`game`（状态与循环）、`ui`（交互与渲染）、`i18n`（中英文文案与渲染期本地化）、`config`（参数配置）。
 - `RunState` 与 `MissionSession` 严格分离；Seed 与 Campaign 保留独立扩展边界。
@@ -46,14 +54,14 @@
 
 ## 运行方式
 - 安装依赖：`npm install`。
-- 本地运行：`npm run dev`。
+- 本地运行系列入口：`npm run dev`。
 - 类型检查：`npm run typecheck`。
 - 自动化测试：`npm run test`。
 - 生产构建：`npm run build`。
 
 ## 文档与检索方法
 - 项目检索时，先读取 `.agentdocs/index.md` 根索引。
-- `README.md` 与 `README.en.md` 分别承担中英文设计哲学、系统关系、代码架构和开发入口；`docs/game-mechanics.md` 与 `docs/game-mechanics.en.md` 是中英文精确规则、数值、阈值和状态转换的唯一文档来源。README 不重复维护可变平衡数据。
+- `apps/f117/README.md` 与 `apps/f117/README.en.md` 分别承担 F-117 的中英文设计哲学、系统关系、代码架构和开发入口。`docs/game-mechanics.md` 与 `docs/game-mechanics.en.md` 是中英文精确规则、数值、阈值和状态转换的唯一文档来源。README 不重复维护可变平衡数据。
 - 根据根索引中记录的读取场景，按需读取 `.agentdocs/workflow/` 下的具体变更文档。
 - 不直接全量检索 `.agentdocs/workflow/`。
 - 每次代码变更均在 `.agentdocs/workflow/` 新建带时间前缀的 Markdown 变更文档，并在 `.agentdocs/index.md` 登记。

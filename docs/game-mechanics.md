@@ -2,7 +2,7 @@
 
 [简体中文](game-mechanics.md) | [English](game-mechanics.en.md)
 
-本文是当前版本精确规则、数值、阈值和状态转换的唯一文档来源；设计目标、系统哲学、架构边界和扩展原则见根目录 [README.md](../README.md)。开发历史与代码差异记录保存在 `.agentdocs/workflow/`。
+本文是当前版本精确规则、数值、阈值和状态转换的唯一文档来源；设计目标、系统哲学、架构边界和扩展原则见F-117 篇章的 [README.md](../apps/f117/README.md)。开发历史与代码差异记录保存在 `.agentdocs/workflow/`。
 
 ## 1. 游戏目标
 

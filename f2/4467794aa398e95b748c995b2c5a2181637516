@@ -1,0 +1,91 @@
+.agentdocs/workflow/REQ-20261204180049-usaf-monorepo/20261207182225-共用战术界面与战场.md
+  s_380e3f8c452411::t_3df0b070639463 1-19
+.agentdocs/workflow/REQ-20261204180049-usaf-monorepo/20261207190214-双篇章浏览器试玩.md
+  s_380e3f8c452411::t_a1ab8a0e334325 1-30
+README.md
+  s_380e3f8c452411::t_290b73b2e2a97a 11,13-15,43-45
+apps/f117/README.en.md
+  s_380e3f8c452411::t_b16d33828a7ec8 209-210
+apps/f117/README.md
+  s_380e3f8c452411::t_0548f224e41879 209-210
+apps/f117/package.json
+  s_380e3f8c452411::t_8cca7cc02a8ccf 10-11,19
+apps/f117/src/main.tsx
+  s_380e3f8c452411::t_87e990ccc4ae64 3-4,10
+apps/f117/vite.config.ts
+  s_380e3f8c452411::t_b2d91f9becaa82 1
+apps/f35a/package.json
+  s_380e3f8c452411::t_f245e437e6933d 15-16
+apps/f35a/src/game.test.ts
+  s_380e3f8c452411::t_4f4abf678fdcae 2,7,17,21,30-36,59,63-77
+apps/f35b/package.json
+  s_380e3f8c452411::t_b1396afc5f7d15 15-16
+package-lock.json
+  s_380e3f8c452411::t_776ee76e60c669 24,45,60,1417-1418,3135-3153,3157
+packages/tactical/package.json
+  s_380e3f8c452411::t_e628550e59341f 2,7-9,11-28
+packages/tactical/src/domain/battlefield.ts
+  s_380e3f8c452411::t_8b3fd42a4e73d3 1-63
+packages/tactical/src/domain/radarSensor.ts
+  s_380e3f8c452411::t_07b94961240ddd 7-11,26-38,66-90
+packages/tactical/src/domain/route.ts
+  s_380e3f8c452411::t_f53ae30e487e87 34
+packages/tactical/src/domain/types.ts
+  s_380e3f8c452411::t_9518d3b7c6bce6 48,133
+packages/tactical/src/f117.ts
+  s_380e3f8c452411::t_2f76948c6df554 1-3
+packages/tactical/src/game/gameReducer.ts
+  s_380e3f8c452411::t_957670e65b7d81 2,236-237,240-241,248,259-260,280,285,371
+packages/tactical/src/i18n/I18n.tsx
+  s_380e3f8c452411::t_3560d5ad996284 667-668,678,681,686,693
+packages/tactical/src/tactical.ts
+  s_380e3f8c452411::t_3440e0da567b61 1-14
+packages/tactical/src/ui/App.tsx
+  s_380e3f8c452411::t_868fa1ea30136b 1,12,110-119
+packages/tactical/src/ui/CampaignMap.tsx
+  s_380e3f8c452411::t_64e47cafda7e35 1,64-73,105-106
+packages/tactical/src/ui/CampaignNetwork.tsx
+  s_380e3f8c452411::t_0cff55c9cd0981 1-51
+packages/tactical/src/ui/ControlPanel.tsx
+  s_380e3f8c452411::t_dac84132943ff0 1,19-20,23,25,35,83-84,104,123
+packages/tactical/src/ui/MapElementPanel.tsx
+  s_380e3f8c452411::t_6b53ffa531a00d 3,13,16,44,46-56,66
+packages/tactical/src/ui/TacticalMap.tsx
+  s_380e3f8c452411::t_79161460907421 9,25,112,115-116,119-120,122-124,165,177-178,278-297,299-335,465-468,470,472,474-475,482-483,486-512,515,550,563,566,592-594,596
+packages/tactical/src/ui/TacticalMapStage.tsx
+  s_380e3f8c452411::t_362b22f28fa78e 5,22,36,40,56,61
+packages/tactical/src/ui/TerminalTopbar.tsx
+  s_380e3f8c452411::t_449bac749c6ec2 1-48
+packages/tactical/src/ui/ViewportScaler.tsx
+  s_380e3f8c452411::t_05f26e41c1567b 13-14,19,27-30,34-37,39-41,48-50,53
+packages/tactical/src/ui/mapOverlay.ts
+  s_380e3f8c452411::t_32910451d70bdf 1-18
+packages/tactical/src/ui/mapSelection.ts
+  s_380e3f8c452411::t_ab3163947da5c4 2-3,5
+packages/tactical/src/ui/styles.css
+  s_380e3f8c452411::t_0d28ea85ebec87 297-359
+packages/tactical/src/vite-env.d.ts
+  s_380e3f8c452411::t_c59e9598ec19df 1
+packages/tactical/tsconfig.json
+  s_380e3f8c452411::t_5d5c714fd40a89 1-4
+packages/tactical/vite.config.ts
+  s_380e3f8c452411::t_3f52fb248728a0 1-12
+portal/main.ts
+  s_380e3f8c452411::t_2ab6eab5b42c56 4,8-9,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "f24467794aa398e95b748c995b2c5a2181637516",
+  "prompts": {},
+  "sessions": {
+    "s_380e3f8c452411": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a5fe-b27a-7980-a63b-75aa56db8f3c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "liaopengtaolpt_v <liaopengtaolpt_v@didiglobal.com>"
+    }
+  }
+}

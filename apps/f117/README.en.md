@@ -206,6 +206,8 @@ Audio is driven by domain events. Short events produce one-shot sounds; lock and
 
 ## 11. Code Architecture
 
+The tactical terminal and F-117 campaign are implemented under `packages/tactical/` from the repository root. Paths below are relative to that directory.
+
 ```text
 src/core        Deterministic randomness and shared infrastructure
 src/config      Map, aircraft, radar, and engagement parameters

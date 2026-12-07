@@ -2,7 +2,7 @@
 
 ## 当前需求
 
-`workflow/REQ-20261204180049-usaf-monorepo/README.md` - 美国空军战术指挥系统探索版。涵盖 npm Workspaces、系列入口与 F-35A、F-35B 可玩闭环。变更、验证和待验收项见需求入口。
+`workflow/REQ-20261204180049-usaf-monorepo/README.md` - 美国空军战术指挥系统探索版。涵盖 npm Workspaces、系列入口与共用战场上的 F-35A、F-35B 可玩闭环。变更、验证和待验收项见需求入口。
 
 ## 设计提案与废案
 `proposals/20260903234232-explore-escalating-campaign-rewards.md` - 会话-9：归档精简前的任务奖励系统，完整记录 INTEL/STRIKE/SEAD/COMMAND STRIKE 直接收益、Enemy Alert 跨任务雷达增幅、Enemy Adaptation 历史航迹画像及三类 Final Strike 增援；仅在复盘或重新探索双向升级体系时读取，不代表当前实现。
@@ -10,6 +10,9 @@
 `proposals/20260825225610-rejected-sigint-overlay.md` - 会话-80/81：已废弃的“有限情报动态 SIGINT Overlay”方案；重新讨论 AI DEBUG、直播观赏性或有限情报动态反馈时读取，不能视为已实施功能。
 
 ## 当前变更文档
+
+F-35A 和 F-35B 的逐机规划、结算刷新、待命机显示及窄屏操作回归见[双篇章试玩返修](./workflow/REQ-20261204180049-usaf-monorepo/20261207193352-双篇章试玩返修.md)。
+
 `workflow/20260913151204-audit-mission-area-copy.md` - 会话-27：审计雷达、飞机起点、撤离区与打击目标范围重构后的中英文界面和现行文档；确认玩家文案与机制手册已同步，并在根索引中明确标注固定东北撤离区、撤离区雷达净空属于已废止历史规则。核对任务区域文案或回溯旧规则时优先读取。
 `workflow/20260913150042-remove-countdown-evasion-copy.md` - 会话-26：移除导弹撞击倒计时秒数后的中英文规避提示，并删除失效的双语文案字段；核对右侧导弹倒计时显示时读取。
 `workflow/20260913144529-align-tactical-sidebar-widths.md` - 会话-24：将战术工作区右侧态势面板由 `270px` 调整为与左侧相同的 `290px`，并通过单一 CSS 变量约束左右列宽；中间地图继续自适应。核对三栏对称布局或侧栏宽度时优先读取。

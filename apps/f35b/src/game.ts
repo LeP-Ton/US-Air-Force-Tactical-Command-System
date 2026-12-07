@@ -1,25 +1,27 @@
-import { SeededRandom, arrived, makeLeg, position, stepLeg } from "@usaf/sim-core";
-import type { Caption, Leg, Point } from "@usaf/sim-core";
+import type { Caption } from "@usaf/sim-core";
+import {
+  createFleetBattlefield, createFlightPlan, createSortie, editFlightPlan, gameConfig, legacyPosition, sectorPoint, stepFleet, updateRecovery,
+} from "@usaf/tactical";
+import type { AircraftState, GameAction, MissionSession, RouteState, Sortie, Vector2 } from "@usaf/tactical";
 
 export const baseIds = ["rear", "east", "west"] as const;
 export type BaseId = typeof baseIds[number];
 export type ForwardId = Exclude<BaseId, "rear">;
 export const maxWindows = 6;
-const windowLength = 36;
-const pace = 18;
-const serviceTime = 3;
+const windowLength = 720;
+const serviceTime = 24;
 const closureThreshold = 3;
 
 export interface BaseSite {
   title: Caption;
-  point: Point;
+  point: Vector2;
   capacity: number;
 }
 
 export const sites: Record<BaseId, BaseSite> = {
-  rear: { title: ["后方主基地", "Main base"], point: { x: 14, y: 70 }, capacity: 4 },
-  east: { title: ["东部前进基地", "East forward base"], point: { x: 74, y: 74 }, capacity: 2 },
-  west: { title: ["西部前进基地", "West forward base"], point: { x: 39, y: 25 }, capacity: 2 },
+  rear: { title: ["后方主基地", "Main base"], point: sectorPoint(14, 70), capacity: 4 },
+  east: { title: ["东部前进基地", "East forward base"], point: sectorPoint(74, 74), capacity: 2 },
+  west: { title: ["西部前进基地", "West forward base"], point: sectorPoint(39, 25), capacity: 2 },
 };
 
 interface Base {
@@ -33,9 +35,8 @@ interface Base {
 interface Objective {
   id: string;
   title: Caption;
-  point: Point;
+  point: Vector2;
   strength: number;
-  pressure: 1 | 2 | 3;
   area: ForwardId;
 }
 
@@ -53,8 +54,8 @@ interface Mission {
   objectives: readonly Objective[];
 }
 
-const objective = (id: string, title: Caption, x: number, y: number, strength: number, pressure: Objective["pressure"], area: ForwardId): Objective =>
-  ({ id, title, point: { x, y }, strength, pressure, area });
+const objective = (id: string, title: Caption, x: number, y: number, strength: number, area: ForwardId): Objective =>
+  ({ id, title, point: sectorPoint(x, y), strength, area });
 
 export const missions: readonly Mission[] = [
   {
@@ -62,49 +63,49 @@ export const missions: readonly Mission[] = [
     brief: ["核实东区接管点，开放靠近东部任务区的回收基地。", "Verify the eastern handover site to open recovery near the east sector."],
     benefit: ["东基地启用，配发 2 包保障", "Open East with 2 service packs"],
     reward: { kind: "open", base: "east" },
-    objectives: [objective("E1", ["东区接管点", "East handover site"], 62, 61, 1, 1, "east")],
+    objectives: [objective("E1", ["东区接管点", "East handover site"], 62, 61, 1, "east")],
   },
   {
     id: "west-open", title: ["西区启用", "Open west base"],
     brief: ["核实西区接管点，建立独立的西部回收选择。", "Verify the western handover site to establish a second recovery option."],
     benefit: ["西基地启用，配发 2 包保障", "Open West with 2 service packs"],
     reward: { kind: "open", base: "west" },
-    objectives: [objective("W1", ["西区接管点", "West handover site"], 47, 37, 1, 1, "west")],
+    objectives: [objective("W1", ["西区接管点", "West handover site"], 47, 37, 1, "west")],
   },
   {
     id: "east-link", title: ["东线保障", "East supply link"],
     brief: ["恢复东区保障节点。之后可从后方预拨当地库存。", "Restore the east logistics node to dispatch supplies from the main base."],
     benefit: ["开通后方 → 东基地补给线", "Connect main base → East"],
     reward: { kind: "link", base: "east" },
-    objectives: [objective("E2", ["东线保障节点", "East logistics node"], 85, 55, 2, 1, "east")],
+    objectives: [objective("E2", ["东线保障节点", "East logistics node"], 85, 55, 2, "east")],
   },
   {
     id: "west-link", title: ["西线保障", "West supply link"],
     brief: ["恢复西区保障节点。之后可从后方预拨当地库存。", "Restore the west logistics node to dispatch supplies from the main base."],
     benefit: ["开通后方 → 西基地补给线", "Connect main base → West"],
     reward: { kind: "link", base: "west" },
-    objectives: [objective("W2", ["西线保障节点", "West logistics node"], 56, 21, 2, 1, "west")],
+    objectives: [objective("W2", ["西线保障节点", "West logistics node"], 56, 21, 2, "west")],
   },
   {
     id: "east-survey", title: ["东区侦察", "Survey east sector"],
     brief: ["派机核实东区异常点并回收，更新东区报告。", "Survey the eastern anomaly and recover the aircraft with its report."],
     benefit: ["核实东区态势，活动报告另有有效期", "Verify East, with time-limited activity reports"],
     reward: { kind: "survey", base: "east" },
-    objectives: [objective("E3", ["东区观测点", "East survey point"], 86, 23, 1, 2, "east")],
+    objectives: [objective("E3", ["东区观测点", "East survey point"], 86, 23, 1, "east")],
   },
   {
     id: "west-service", title: ["西区整备扩建", "Expand west service"],
     brief: ["完成西区设施行动，为当地增加整备能力。", "Complete the west facility operation to expand local service capacity."],
     benefit: ["西基地额外获得 1 个整备席位", "Add 1 service bay at West"],
     reward: { kind: "service", base: "west" },
-    objectives: [objective("W3", ["西区设施", "West facility"], 67, 28, 1, 2, "west")],
+    objectives: [objective("W3", ["西区设施", "West facility"], 67, 28, 1, "west")],
   },
   {
     id: "reserve", title: ["保障补充", "Reserve supplies"],
     brief: ["核实后方备用节点，恢复一批可调拨物资。", "Verify the reserve node to unlock supplies at the main base."],
     benefit: ["后方主基地获得 3 包保障", "Add 3 service packs at the main base"],
     reward: { kind: "reserve" },
-    objectives: [objective("R1", ["保障储备点", "Supply cache"], 35, 64, 1, 1, "west")],
+    objectives: [objective("R1", ["保障储备点", "Supply cache"], 35, 64, 1, "west")],
   },
   {
     id: "final", title: ["终局行动", "Final operation"],
@@ -112,9 +113,9 @@ export const missions: readonly Mission[] = [
     benefit: ["完成本次行动序列", "Complete the campaign"],
     reward: { kind: "final" },
     objectives: [
-      objective("F1", ["西区中继", "West relay"], 56, 30, 2, 2, "west"),
-      objective("F2", ["东区节点", "East node"], 87, 44, 2, 3, "east"),
-      objective("F3", ["南区设施", "South facility"], 62, 83, 1, 2, "east"),
+      objective("F1", ["西区中继", "West relay"], 56, 30, 2, "west"),
+      objective("F2", ["东区节点", "East node"], 87, 44, 2, "east"),
+      objective("F3", ["南区设施", "South facility"], 62, 83, 1, "east"),
     ],
   },
   {
@@ -129,7 +130,7 @@ export const missions: readonly Mission[] = [
 type Phase = "ready" | "outbound" | "returning" | "waiting" | "servicing" | "lost";
 
 export interface Flight {
-  leg: Leg;
+  sortie: Sortie;
   origin: BaseId;
   recovery: BaseId;
   fallback?: BaseId;
@@ -141,7 +142,8 @@ export interface Airframe {
   phase: Phase;
   base: BaseId;
   flight?: Flight;
-  condition: number;
+  parked?: AircraftState;
+  lastRoute?: RouteState;
   sorties: number;
   remaining: number;
   queuedAt: number;
@@ -151,9 +153,22 @@ export interface Action {
   mission: MissionId;
   tick: number;
   ending: boolean;
+  battlefield: MissionSession;
   returned: number;
   launches: Record<BaseId, number>;
   restricted: BaseId[];
+}
+
+export interface DeploymentDraft {
+  target: string;
+  recovery?: BaseId;
+  route?: RouteState;
+}
+
+interface Deployment {
+  mission: MissionId;
+  aircraftId: string;
+  drafts: Partial<Record<string, DeploymentDraft>>;
 }
 
 export interface State {
@@ -166,7 +181,8 @@ export interface State {
   deliveries: Record<ForwardId, number>;
   reports: Partial<Record<ForwardId, number>>;
   action: Action | null;
-  result: { mission: MissionId; success: boolean; returned: number } | null;
+  deployment?: Deployment;
+  result: { mission: MissionId; success: boolean; returned: number; snapshot?: Action; dismissed?: boolean } | null;
   log: Caption[];
 }
 
@@ -180,7 +196,7 @@ export function freshCampaign(seed = "CROSSWIND"): State {
       west: { active: false, linked: false, stock: 0, bays: 1, activity: 0 },
     },
     frames: ["B-01", "B-02", "B-03", "B-04"].map((id) => ({
-      id, phase: "ready", base: "rear", condition: 3, sorties: 0, remaining: 0, queuedAt: 0,
+      id, phase: "ready", base: "rear", sorties: 0, remaining: 0, queuedAt: 0,
     })),
     completed: [],
     integrity: {},
@@ -223,14 +239,43 @@ function clearObjectives(state: State, mission: Mission): boolean {
   return mission.objectives.every((spec) => healthOf(state, mission.id, spec) <= 0);
 }
 
+export function battlefieldFor(seed: string, id: MissionId) {
+  return createFleetBattlefield([seed, "B", id].join(":"));
+}
+
+export function objectiveView(state: State, mission: MissionId) {
+  return missionFor(mission).objectives.map((spec) => ({
+    ...spec, position: spec.point, attackRadius: gameConfig.mission.attackRadius, destroyed: healthOf(state, mission, spec) <= 0,
+  }));
+}
+
+function deploymentFor(state: State, id: MissionId): Deployment {
+  if (state.deployment?.mission === id) return state.deployment;
+  const aircraft = state.frames.find((frame) => frame.phase === "ready") ?? state.frames[0];
+  return { mission: id, aircraftId: aircraft.id, drafts: {} };
+}
+
+export function prepare(state: State, id: MissionId): State {
+  if (!available(state, id)) return state;
+  return { ...state, deployment: deploymentFor(state, id), result: null };
+}
+
+export function updateDraft(state: State, id: string, draft: DeploymentDraft): State {
+  const { deployment } = state;
+  if (!deployment || state.action?.ending || !state.frames.some((frame) => frame.id === id && frame.phase === "ready")) return state;
+  return { ...state, deployment: { ...deployment, drafts: { ...deployment.drafts, [id]: draft } } };
+}
+
 export function start(state: State, id: MissionId): State {
   if (!available(state, id)) return state;
   return report({
     ...state,
     used: state.used + 1,
+    deployment: deploymentFor(state, id),
     result: null,
     action: {
       mission: id, tick: 0, ending: false, returned: 0,
+      battlefield: battlefieldFor(state.seed, id),
       launches: { rear: 0, east: 0, west: 0 },
       restricted: baseIds.filter((site) => site !== "rear" && state.bases[site].activity >= closureThreshold),
     },
@@ -260,7 +305,7 @@ function applyFlight(state: State, id: string, patch: Partial<Airframe>): State 
   return { ...state, frames: state.frames.map((frame) => frame.id === id ? { ...frame, ...patch } : frame) };
 }
 
-export function dispatch(state: State, id: string, objectiveId: string, recovery: BaseId): State {
+export function dispatch(state: State, id: string, objectiveId: string, recovery: BaseId, route?: RouteState): State {
   const action = state.action;
   const frame = state.frames.find((item) => item.id === id);
   if (!action || action.ending || !frame || frame.phase !== "ready" || !recoveryAvailable(state, frame, recovery)) return state;
@@ -270,9 +315,8 @@ export function dispatch(state: State, id: string, objectiveId: string, recovery
   if (objectiveId && (!target || (healthOf(state, action.mission, target) <= 0 && !needsVerification))) return state;
   if (!target && (recovery === frame.base || !state.bases[recovery].active)) return state;
 
-  const end = target?.point ?? sites[recovery].point;
   const flight: Flight = {
-    leg: makeLeg(sites[frame.base].point, end, pace),
+    sortie: createSortie(route ?? createFlightPlan(sites[frame.base].point, target?.point, sites[recovery].point)),
     origin: frame.base,
     recovery,
     fallback: state.bases[recovery].active ? undefined : frame.base,
@@ -281,25 +325,43 @@ export function dispatch(state: State, id: string, objectiveId: string, recovery
   const next = applyFlight(state, id, {
     phase: target ? "outbound" : "returning",
     flight,
+    parked: undefined,
     sorties: frame.sorties + 1,
   });
+  const deployment = next.deployment;
+  const drafts = { ...deployment?.drafts };
+  delete drafts[id];
   return report({
     ...next,
+    deployment: deployment && { ...deployment, drafts },
     action: { ...action, launches: { ...action.launches, [frame.base]: action.launches[frame.base] + 1 } },
-  }, [id + " 已离场 → " + (target?.id ?? recovery), id + " departed → " + (target?.id ?? recovery)]);
+  }, [id + " 已离场 → " + (target?.id ?? sites[recovery].title[0]), id + " departed → " + (target?.id ?? sites[recovery].title[1])]);
 }
 
-function returning(flight: Flight, from: Point, recovery: BaseId = flight.recovery): Flight {
-  return { ...flight, objective: undefined, recovery, leg: makeLeg(from, sites[recovery].point, pace) };
+function returning(flight: Flight, recovery: BaseId = flight.recovery): Flight {
+  return {
+    ...flight, objective: undefined, recovery,
+    sortie: updateRecovery(flight.sortie, sites[recovery].point, true),
+  };
 }
 
 export function reassignRecovery(state: State, id: string, recovery: BaseId): State {
   const frame = state.frames.find((item) => item.id === id);
   if (!frame?.flight || !state.bases[recovery].active || !recoveryAvailable(state, frame, recovery)) return state;
-  const flight = { ...frame.flight, recovery, fallback: undefined };
+  const flight = frame.flight;
   return applyFlight(state, id, {
-    flight: frame.phase === "returning" ? returning(flight, position(flight.leg)) : flight,
+    flight: {
+      ...flight, recovery, fallback: undefined,
+      sortie: updateRecovery(flight.sortie, sites[recovery].point),
+    },
   });
+}
+
+export function editAirborneRoute(state: State, id: string, action: GameAction): State {
+  const flight = state.frames.find((frame) => frame.id === id)?.flight;
+  if (!flight || state.action?.ending) return state;
+  const route = editFlightPlan(flight.sortie.route, action, true);
+  return route === flight.sortie.route ? state : applyFlight(state, id, { flight: { ...flight, sortie: { ...flight.sortie, route } } });
 }
 
 function requestReturn(state: State): State {
@@ -309,7 +371,7 @@ function requestReturn(state: State): State {
     if (frame.phase !== "outbound" || !frame.flight) return frame;
     const flight = frame.flight;
     const recovery = state.bases[flight.recovery].active ? flight.recovery : flight.fallback ?? flight.origin;
-    return { ...frame, phase: "returning", flight: returning(flight, position(flight.leg), recovery) };
+    return { ...frame, phase: "returning", flight: returning(flight, recovery) };
   });
   return report({ ...state, action: { ...action, ending: true }, frames },
     ["行动窗口关闭，等待在空飞机回收", "Window closed. Recovering airborne aircraft."]);
@@ -333,53 +395,17 @@ function activateBase(state: State, id: ForwardId): State {
   return report(next, [sites[id].title[0] + " 开放回收", sites[id].title[1] + " opened for recovery"]);
 }
 
-function arriveFrame(state: State, id: string): State {
-  const frame = state.frames.find((item) => item.id === id)!;
-  const flight = frame.flight;
-  const action = state.action;
-  if (!flight || !action) return state;
-  if (frame.phase === "returning") {
-    if (!state.bases[flight.recovery].active) {
-      return applyFlight(state, id, {
-        flight: returning(flight, flight.leg.to, flight.fallback ?? flight.origin),
-      });
-    }
-    const next = applyFlight(state, id, {
-      base: flight.recovery, phase: "waiting", flight: undefined, queuedAt: action.tick,
+function recoverFrame(state: State, frame: Airframe, flight: Flight): State {
+  if (!state.bases[flight.recovery].active) {
+    return applyFlight(state, frame.id, {
+      phase: "returning", flight: returning(flight, flight.fallback ?? flight.origin),
     });
-    return report({
-      ...next, action: { ...action, returned: action.returned + 1 },
-    }, [id + " 已回收至" + sites[flight.recovery].title[0], id + " recovered at " + sites[flight.recovery].title[1]]);
   }
-
-  const mission = missionFor(action.mission);
-  const spec = mission.objectives.find((item) => item.id === flight.objective);
-  let next = state;
-  if (spec && healthOf(state, mission.id, spec) > 0) {
-    const health = healthOf(state, mission.id, spec) - 1;
-    next = report({
-      ...state,
-      integrity: {
-        ...state.integrity,
-        [mission.id]: { ...state.integrity[mission.id], [spec.id]: health },
-      },
-    }, [spec.id + " 剩余进度 " + health, spec.id + " remaining " + health]);
-    const random = new SeededRandom([state.seed, action.mission, id, frame.sorties].join(":"));
-    const condition = frame.condition - Number(random.next() < spec.pressure * 0.26);
-    if (condition <= 0) {
-      return report(applyFlight(next, id, { phase: "lost", flight: undefined, condition: 0 }),
-        [id + " 损失", id + " lost"]);
-    }
-    next = applyFlight(next, id, { condition });
-  }
-  if (spec && clearObjectives(next, mission) && mission.reward.kind === "open") {
-    next = activateBase(next, mission.reward.base);
-  }
-
-  if (!next.bases[flight.recovery].active && clearObjectives(next, mission)) {
-    return applyFlight(next, id, { phase: "returning", flight: returning(flight, flight.leg.to, flight.fallback ?? flight.origin) });
-  }
-  return applyFlight(next, id, { phase: "returning", flight: returning(flight, flight.leg.to) });
+  const action = state.action!;
+  const next = applyFlight(state, frame.id, { base: flight.recovery, phase: "waiting", flight: undefined, parked: flight.sortie.aircraft, lastRoute: flight.sortie.route, queuedAt: action.tick });
+  return report({
+    ...next, action: { ...action, returned: action.returned + 1 },
+  }, [frame.id + " 已回收至" + sites[flight.recovery].title[0], frame.id + " recovered at " + sites[flight.recovery].title[1]]);
 }
 
 function applyReward(state: State, reward: Reward): State {
@@ -420,7 +446,8 @@ function finish(state: State, action: Action): State {
     deliveries: { east: 0, west: 0 },
     completed: success && action.mission !== "redeploy" ? [...rewarded.completed, action.mission] : rewarded.completed,
     action: null,
-    result: { mission: action.mission, success, returned: action.returned },
+    deployment: undefined,
+    result: { mission: action.mission, success, returned: action.returned, snapshot: action },
   }, delivered
     ? [delivered + " 包保障已到货", delivered + " service packs delivered"]
     : ["行动已结算", "Operation settled"]);
@@ -447,34 +474,93 @@ function admitService(state: State): State {
   return { ...state, bases, frames };
 }
 
-export function tick(state: State): State {
+export function tick(state: State, dt = 0.05): State {
   if (!state.action) return state;
-  let next: State = { ...state, action: { ...state.action, tick: state.action.tick + 1 } };
-  const current = next.action!;
-  if (current.tick >= windowLength) next = requestReturn(next);
+  let next: State = { ...state, action: { ...state.action, tick: state.action.tick + dt } };
+  if (next.action!.tick >= windowLength) next = requestReturn(next);
+  const active = next.action!;
+  const mission = missionFor(active.mission);
+  const objectives = objectiveView(next, mission.id);
+  const battle = stepFleet(active.battlefield, next.frames.flatMap((frame) => !frame.flight ? [] : [{
+    id: frame.id,
+    sortie: frame.flight.sortie,
+    target: objectives.find((objective) => objective.id === frame.flight?.objective),
+  }]), dt);
+  next = { ...next, action: { ...active, battlefield: battle.field } };
 
-  for (const id of next.frames.map((frame) => frame.id)) {
+  for (const { id, hit, lost, recovered, sortie } of battle.sorties) {
     const frame = next.frames.find((item) => item.id === id)!;
-    if (frame.flight) {
-      const leg = stepLeg(frame.flight.leg);
-      next = applyFlight(next, id, { flight: { ...frame.flight, leg } });
-      if (arrived(leg)) next = arriveFrame(next, id);
-    } else if (frame.phase === "servicing" && !current.restricted.includes(frame.base)) {
-      next = applyFlight(next, id, {
-        remaining: frame.remaining - 1,
-        phase: frame.remaining <= 1 ? "ready" : "servicing",
-      });
+    const flight = { ...frame.flight!, sortie };
+    const target = objectives.find((objective) => objective.id === flight.objective);
+    if (hit && target) {
+      const health = Math.max(0, healthOf(next, mission.id, target) - 1);
+      next = report({
+        ...next,
+        integrity: { ...next.integrity, [mission.id]: { ...next.integrity[mission.id], [target.id]: health } },
+      }, [target.id + " 剩余进度 " + health, target.id + " remaining " + health]);
+      if (mission.reward.kind === "open" && clearObjectives(next, mission)) next = activateBase(next, mission.reward.base);
+    }
+    if (lost) {
+      next = report(applyFlight(next, id, { phase: "lost", flight: undefined, parked: sortie.aircraft, lastRoute: sortie.route }), [id + " 损失", id + " lost"]);
+    } else if (recovered) {
+      next = recoverFrame(next, frame, flight);
+    } else {
+      next = applyFlight(next, id, { flight, phase: sortie.fired ? "returning" : frame.phase });
     }
   }
+
+  next = { ...next, frames: next.frames.map((frame): Airframe => {
+    if (frame.phase !== "servicing" || active.restricted.includes(frame.base)) return frame;
+    const remaining = Math.max(0, frame.remaining - dt);
+    return { ...frame, remaining, phase: remaining <= 0 ? "ready" : "servicing", parked: remaining <= 0 ? undefined : frame.parked };
+  }) };
   const action = next.action!;
   const airborne = next.frames.some((frame) => frame.flight);
-  const recoveredAndClear = action.mission !== "redeploy" && action.returned > 0 && clearObjectives(next, missionFor(action.mission));
+  const recoveredAndClear = action.mission !== "redeploy" && action.returned > 0 && clearObjectives(next, mission);
   if (!airborne && (action.ending || recoveredAndClear || next.frames.every((frame) => frame.phase === "lost"))) {
     return finish(next, action);
   }
   return action.ending ? next : admitService(next);
 }
 
-export function ticksLeft(action: Action): number {
+export function secondsLeft(action: Action): number {
   return Math.max(0, windowLength - action.tick);
+}
+
+type LegacyFlight = Omit<Flight, "sortie"> & { leg: Parameters<typeof legacyPosition>[0] };
+
+export function restoreCampaign(value: unknown, version: number): State | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const state = value as State;
+  if (typeof state.seed !== "string" || !Array.isArray(state.frames) || !state.frames.length || !Array.isArray(state.completed) ||
+    !Array.isArray(state.log) || !state.bases || !baseIds.every((id) => Boolean(state.bases[id])) ||
+    !state.integrity || !state.reports || !state.deliveries) return undefined;
+  const action = state.action;
+  if (action && !missions.some((mission) => mission.id === action.mission)) return undefined;
+  const savedDeployment = state.deployment;
+  const deployment = savedDeployment?.drafts && missions.some((mission) => mission.id === savedDeployment.mission) &&
+    state.frames.some((frame) => frame.id === savedDeployment.aircraftId) ? savedDeployment : undefined;
+  const restored = { ...state, deployment };
+  if (!action) return { ...restored, action: null };
+  if (version === 2 && action.battlefield) return { ...restored, deployment: deploymentFor(restored, action.mission) };
+  if (version !== 1) return undefined;
+  // 保留战果、据点库存和回收预约，旧航段进度转换为共享地图的当前位置。
+  return { ...restored,
+    deployment: deploymentFor(restored, action.mission),
+    action: { ...action, tick: Math.max(0, action.tick) * 20, battlefield: battlefieldFor(state.seed, action.mission) },
+    frames: state.frames.map((frame) => {
+      const flight = frame.flight as unknown as LegacyFlight | undefined;
+      if (!flight?.leg) return { ...frame, remaining: frame.remaining * 8, queuedAt: frame.queuedAt * 20, flight: undefined };
+      const { leg, ...order } = flight;
+      const target = frame.phase === "outbound" ? missionFor(action.mission).objectives.find(({ id }) => id === order.objective)?.point : undefined;
+      return { ...frame, flight: {
+        ...order,
+        sortie: {
+          ...createSortie(createFlightPlan(legacyPosition(leg), target, sites[order.recovery].point)),
+          elapsedMs: undefined,
+          fired: frame.phase === "returning" && Boolean(order.objective),
+        },
+      } };
+    }),
+  };
 }

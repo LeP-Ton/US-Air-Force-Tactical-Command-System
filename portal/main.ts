@@ -1,11 +1,12 @@
 import "./style.css";
 
 type Language = "zh" | "en";
-const key = "usaf-terminal:language";
+const key = "f117-tactical-command-system:language:v1";
 
 function initialLanguage(): Language {
   try {
-    return localStorage.getItem(key) === '"en"' ? "en" : "zh";
+    const saved = localStorage.getItem(key);
+    return saved === "en" || (saved === null && localStorage.getItem("usaf-terminal:language") === '"en"') ? "en" : "zh";
   } catch {
     return "zh";
   }
@@ -86,7 +87,7 @@ root.addEventListener("click", (event) => {
   if (!button) return;
   language = button.dataset.language === "en" ? "en" : "zh";
   try {
-    localStorage.setItem(key, JSON.stringify(language));
+    localStorage.setItem(key, language);
   } catch {
     // 单次会话仍可切换语言。
   }

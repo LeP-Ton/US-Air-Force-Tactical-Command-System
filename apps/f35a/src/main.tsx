@@ -1,220 +1,155 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { position } from "@usaf/sim-core";
 import type { Caption } from "@usaf/sim-core";
 import {
-  ClockControls, Feed, Metrics, OperationsField, Panel, revealCommandPanel, TerminalHeader, useClock, useSavedState, useTerminalLanguage,
-} from "@usaf/terminal";
-import type { Line, Marker } from "@usaf/terminal";
-import "@usaf/terminal/style.css";
-import { available, frameIds, freshCampaign, home, missionFor, missions, recall, start, tick, updateOrder } from "./game";
-import type { Frame, FrameId, MissionId, State } from "./game";
+  CampaignNetwork, CollapsibleSection, FleetTerminal, I18nProvider, ViewportScaler, baseArea, createSortie,
+  projectIntel, useBattleClock, useFleetCampaign, useI18n,
+} from "@usaf/tactical";
+import type { FleetTacticalView, NetworkNode, Vector2 } from "@usaf/tactical";
+import "@usaf/tactical/styles.css";
+import {
+  available, editRoute, freshCampaign, home, missionFor, missions, objectiveView, planFor, prepare, recall,
+  restoreCampaign, selectedObjective, start, tick, updateOrder,
+} from "./game";
+import type { Frame, FrameId, MissionId } from "./game";
 
+const chapterTitle: Caption = ["F-35A 战术指挥系统", "F-35A Tactical Command System"];
 const saveKey = "usaf:f35a:campaign";
 const phases: Record<Frame["phase"], Caption> = {
-  ready: ["待命", "Ready"], outbound: ["出动中", "Outbound"], returning: ["返航中", "Returning"],
-  waiting: ["等待整备", "Queued"], servicing: ["整备中", "Servicing"], lost: ["损失", "Lost"],
+  ready: ["待命", "Ready"], outbound: ["出动", "Outbound"], returning: ["返航", "Returning"],
+  waiting: ["待整备", "Queued"], servicing: ["整备", "Servicing"], lost: ["损失", "Lost"],
 };
-
-function valid(value: unknown): value is State {
-  if (!value || typeof value !== "object") return false;
-  const state = value as Partial<State>;
-  return Array.isArray(state.completed) && typeof state.seed === "string" && typeof state.bays === "number" &&
-    typeof state.quality === "number" && typeof state.fullView === "boolean" &&
-    (state.operation === null || (!!state.operation && Array.isArray(state.operation.frames) &&
-      Array.isArray(state.operation.log) && missions.some((item) => item.id === state.operation?.mission)));
-}
+const locations: Record<MissionId, Vector2> = {
+  survey: { x: 170, y: 180 }, service: { x: 170, y: 410 }, fusion: { x: 485, y: 180 }, final: { x: 825, y: 300 },
+};
+const edges = [
+  { from: "survey", to: "fusion" }, { from: "survey", to: "final" },
+  { from: "fusion", to: "final" }, { from: "service", to: "final" },
+];
 
 function App() {
-  const { language, setLanguage, t, caption } = useTerminalLanguage();
-  const [state, setState] = useSavedState(saveKey, freshCampaign, valid);
+  const { copy, language } = useI18n();
+  const t = (zh: string, en: string) => language === "zh" ? zh : en;
+  const label = (caption: Caption) => t(...caption);
+  const [state, setState] = useFleetCampaign(saveKey, freshCampaign, restoreCampaign);
   const [selected, setSelected] = useState<MissionId>(state.operation?.mission ?? state.result?.mission ?? "survey");
-  const [assigned, setAssigned] = useState<FrameId[]>(["A-01", "A-02"]);
-  const [seedInput, setSeedInput] = useState(state.seed);
-  const [paused, setPaused] = useState(false);
-  const [fast, setFast] = useState(false);
+  const [aircraftId, setAircraftId] = useState<FrameId>("A-01");
+  const [speed, setSpeed] = useState(8);
+  const active = state.operation;
+  const result = !active && state.result?.snapshot && !state.result.dismissed ? state.result : null;
+  const op = active ?? result?.snapshot;
+  const running = Boolean(active && active.status !== "planning");
+  useBattleClock(running, speed, setState, tick);
 
-  const op = state.operation;
   const mission = missionFor(op?.mission ?? selected);
-  const won = state.completed.includes("final");
-  const fullView = state.quality === 100 && state.fullView;
-
-  useClock(Boolean(op), paused, fast, setState, tick);
-  useEffect(() => {
-    document.title = language === "zh" ? "F-35A 战术指挥系统" : "F-35A Tactical Command System";
-  }, [language]);
-
-  const markers: Marker[] = [
-    { id: "BASE", point: home, kind: "base", label: t("主基地", "HOME") },
-    ...mission.objectives.map((spec): Marker => ({
-      id: spec.id, point: spec.point, kind: "objective",
-      tone: op?.integrity[spec.id] === 0 ? "done" : "active",
-    })),
-  ];
-  const lines: Line[] = [];
-  for (const [index, frame] of (op?.frames ?? []).entries()) {
-    if (!frame.leg) continue;
-    const current = position(frame.leg);
-    markers.push({ id: frame.id, point: { ...current, y: current.y + index * 1.2 }, kind: "frame" });
-    lines.push({ from: current, to: frame.leg.to, style: "flight" });
-  }
-  const rings = fullView
-    ? mission.objectives.map((spec) => ({ point: spec.point, radius: 5 + spec.pressure * 3, intensity: spec.pressure }))
-    : [];
-  const activeFrames = op?.frames.filter((frame) => frame.leg).length ?? 0;
-  const service = op?.frames.filter((frame) => frame.phase === "servicing").length ?? 0;
-
-  function openMission() {
-    revealCommandPanel("sortie-orders");
-    setState((current) => start(current, mission.id, assigned));
-    setPaused(false);
-  }
-
-  function newCampaign() {
-    if ((state.completed.length || state.result) && !window.confirm(t("开始新的行动序列？当前进度将被替换。", "Start a new campaign and replace current progress?"))) return;
-    setState(freshCampaign(seedInput.trim().slice(0, 36) || "LIGHTNING"));
-    setSelected("survey");
-    setAssigned(["A-01", "A-02"]);
-  }
-
-  return (
-    <main className="terminal-shell">
-      <TerminalHeader chapter="F-35A" title={t("F-35A 战术指挥系统", "F-35A Tactical Command System")}
-        subtitle={t("美国空军 · 机群出动指挥", "U.S. Air Force · Fleet sortie command")}
-        homeLabel={t("系列入口", "Series home")} language={language} setLanguage={setLanguage}
-        controls={op && <ClockControls paused={paused} fast={fast} setPaused={setPaused} setFast={setFast} step={() => setState(tick)} t={t} />}
-      />
-      <Metrics items={[
-        { label: t("情报准确度", "Intel quality"), value: state.quality + "%", note: fullView ? t("全景已开启", "Full view active") : undefined },
-        { label: t("在空飞机", "Airborne"), value: activeFrames + " / " + frameIds.length },
-        { label: t("整备席位", "Service bays"), value: service + " / " + state.bays },
-        { label: t("行动状态", "Status"), value: won ? t("战役完成", "Campaign complete") :
-          op?.status === "recalling" ? t("回收中", "Recovering") : op ? t("执行中", "In progress") : t("任务规划", "Planning") },
-      ]} />
-
-      {state.result && !op && (
-        <p role="status" className={"result" + (state.result.success ? "" : " warning")}>
-          {caption(missionFor(state.result.mission).title)} · {state.result.success ? t("行动完成", "Operation complete") : t("行动未完成", "Operation incomplete")}
-          {" · "}{t("回收次数", "Recoveries")} {state.result.recoveries}{" · "}{t("损失", "Losses")} {state.result.losses}
-        </p>
-      )}
-
-      <div className="workspace" data-active={Boolean(op)}>
-        <div className="stack">
-          <Panel title={t("任务网络", "Mission network")}>
-            <div className="mission-list">
-              {missions.map((node) => {
-                const done = state.completed.includes(node.id);
-                const ready = available(state, node.id);
-                const running = op?.mission === node.id;
-                return (
-                  <button type="button" className="mission-button" key={node.id} disabled={Boolean(op)}
-                    aria-pressed={mission.id === node.id} onClick={() => setSelected(node.id)}>
-                    <strong>{caption(node.title)}</strong><span>{done ? t("完成", "Done") : running ? t("执行中", "Active")
-                      : ready ? t("可选", "Ready") : t("锁定", "Locked")}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mission-brief">
-              <p>{caption(mission.brief)}</p>
-              <p className="reward">{caption(mission.reward)}</p>
-              {op ? (
-                <button className="danger" type="button" disabled={op.status === "recalling"} onClick={() => setState(recall)}>
-                  {t("停止出动并回收", "Stop sorties and recover")}
-                </button>
-              ) : (
-                <button className="primary" type="button" disabled={!available(state, selected) || assigned.length === 0} onClick={openMission}>
-                  {t("按编组出动", "Launch assigned flight")}
-                </button>
-              )}
-            </div>
-          </Panel>
-          <Panel title={t("态势权限", "Intel display")}>
-            <p className="muted">{state.quality < 100 ? t("情报任务可核实任务区报告。", "Intel operations refine sector reports.") :
-              t("已获全景权限，可关闭威胁图层。", "Full intel granted. The threat layer is optional.")}</p>
-            {state.quality === 100 && <label className="check">
-              <input type="checkbox" checked={state.fullView}
-                onChange={(event) => { const checked = event.currentTarget.checked; setState((current) => ({ ...current, fullView: checked })); }} />
-              {t("显示全景图层", "Show full intel layer")}
-            </label>}
-          </Panel>
-        </div>
-
-        <section className="terminal-panel map-panel" aria-label={t("行动态势", "Operation picture")}>
-          <div className="panel-heading"><h2>{caption(mission.title)}</h2><span>{op ? "T+" + String(op.tick).padStart(2, "0") : t("部署预览", "Preview")}</span></div>
-          <div className="panel-body">
-            <OperationsField name={t("出动航段、目标及主基地", "Sorties, objectives and the main base")} markers={markers} lines={lines} rings={rings} />
-            <div className="map-caption"><span>{t("□ 主基地 · ◇ 目标 · ▲ 飞机", "□ Home · ◇ Objective · ▲ Aircraft")}</span>
-              <span>{fullView ? t("全景态势", "Full intel") : t("估计态势", "Estimated picture")}</span>
-            </div>
-            <Feed title={t("行动记录", "Activity")} entries={(op?.log ?? []).map(caption)} empty={t("等待出动计划", "Awaiting sortie plan")} />
+  const nodes: NetworkNode[] = missions.map(({ id, title }, index) => ({
+    id, label: label(title), position: locations[id], code: "A-" + String(index + 1).padStart(2, "0"),
+    status: state.completed.includes(id) ? "COMPLETED" : available(state, id) ? "AVAILABLE" : "LOCKED",
+  }));
+  let view: FleetTacticalView | undefined;
+  if (op) {
+    const frame = op.frames.find(({ id }) => id === aircraftId) ?? op.frames[0];
+    const tactical = frame.flight ?? createSortie(planFor(op, frame));
+    const targets = objectiveView(op);
+    const target = targets.find(({ id }) => id === (frame.target ?? selectedObjective(op, frame)?.id)) ?? targets[0];
+    const recovery = baseArea(home);
+    const selectedMode = frame.flight ? "RUNNING" : "PLANNING";
+    view = {
+      mission: {
+        ...op.battlefield,
+        status: result ? result.success ? "SUCCESS" : "FAILED" : selectedMode,
+        aircraft: frame.parked ?? tactical.aircraft, engagement: tactical.engagement, route: result ? frame.lastRoute ?? tactical.route : tactical.route,
+        radarIntel: projectIntel(op.battlefield, () => state.quality),
+        target, extractionArea: recovery,
+      },
+      overlay: {
+        aircraftLabel: "F-35A", baseLabel: t("回收基地", "RECOVERY BASE"), selectedAircraftId: frame.id,
+        aircraft: op.frames.filter(({ phase }) => phase !== "lost").map((item) => ({
+          id: item.id, active: Boolean(item.flight), state: item.flight?.aircraft ?? item.parked ?? createSortie(planFor(op, item)).aircraft,
+        })),
+        targets: targets.map((item) => ({ ...item, label: item.id + " · " + op.integrity[item.id] + "/" + item.integrity })),
+        bases: [{ id: "home", label: t("主基地", "HOME BASE"), area: recovery, available: true }],
+      },
+      selectAircraft: (id) => setAircraftId(id as FrameId),
+      flightTelemetry: { airborne: Boolean(frame.flight), elapsedMs: frame.flight?.elapsedMs },
+      showBelief: state.quality === 100 && state.fullView,
+      canUseAiDebug: state.quality === 100,
+      toggleBelief: () => setState((current) => ({ ...current, fullView: !current.fullView })),
+      readOnly: Boolean(result || active?.status === "recalling" || frame.phase === "lost"),
+      dispatch: (action) => setState((current) => editRoute(current, frame.id, action)),
+      controls: <>
+        <section className="panel-section mission-status">
+          <span className="section-kicker">{copy.control.kicker}</span>
+          <h2>{label(mission.title)}</h2>
+          {result && <p role="status" className="fleet-result">{result.success ? t("任务完成", "Mission complete") : t("任务失败", "Mission failed")}
+            {" · "}{t("回收", "Recoveries")} {result.recoveries}{" · "}{t("损失", "Losses")} {result.losses}</p>}
+          <div className="button-row">
+            {!running && <button className="primary-button return-network-button" type="button"
+              onClick={() => setState((current) => {
+                if (current.operation && current.operation.status !== "planning") return current;
+                return { ...current, operation: null, result: current.result && { ...current.result, dismissed: true } };
+              })}>{copy.control.returnNetwork}</button>}
+            {!running && !result && <button className="primary-button" type="button" disabled={!op.frames.some((item) => item.order.repeat)}
+              onClick={() => setState((current) => start(current, mission.id))}>{copy.control.confirmRoute}</button>}
+            {!running && !result && <button className="secondary-button" type="button"
+              onClick={() => setState((current) => editRoute(current, frame.id, { type: "RESET" }))}>{copy.control.resetRoute}</button>}
+            {running && <button className="secondary-button" type="button" disabled={op.status === "recalling"}
+              onClick={() => setState(recall)}>{t("停止出动并回收", "STOP SORTIES AND RECOVER")}</button>}
           </div>
         </section>
+        <CollapsibleSection title={t("出动编组", "FLIGHT ASSIGNMENT")} meta={op.frames.filter(({ flight }) => flight).length + "/4"}>
+          <div className="fleet-pick">
+            {op.frames.map((item) => <button key={item.id} type="button" aria-pressed={frame.id === item.id}
+              onClick={() => setAircraftId(item.id)}>{item.id} · {label(phases[item.phase])}</button>)}
+          </div>
+          {!result && frame.phase !== "lost" && <div className="fleet-form">
+            <label className="fleet-check"><input type="checkbox" checked={frame.order.repeat} disabled={op.status === "recalling"}
+              onChange={(event) => {
+                const repeat = event.currentTarget.checked;
+                setState((current) => updateOrder(current, frame.id, { repeat }));
+              }} />{running ? t("整备后继续出动", "RELAUNCH AFTER SERVICE") : t("编入出动机群", "INCLUDE IN FLIGHT")}</label>
+            <label>{t("下一轮目标", "NEXT OBJECTIVE")}<select value={frame.order.target} disabled={op.status === "recalling"}
+              onChange={(event) => {
+                const targetId = event.currentTarget.value;
+                setState((current) => updateOrder(current, frame.id, { target: targetId }));
+              }}>
+              <option value="">{t("分配剩余目标", "ASSIGN REMAINING")}</option>
+              {targets.map((item) => <option key={item.id} value={item.id} disabled={item.destroyed}>{item.id} · {label(item.title)}</option>)}
+            </select></label>
+          </div>}
+          {running && op.status === "running" && !op.frames.some((item) => item.flight || (item.phase === "servicing" && item.order.repeat)) &&
+            <p className="hint">{t("等待出动指令。可以重新分配目标或启用待命飞机。", "Awaiting orders. Assign a new objective or activate a standby aircraft.")}</p>}
+          <p className="hint">{t("整备席位", "SERVICE BAYS")} {op.frames.filter(({ phase }) => phase === "servicing").length}/{state.bays}</p>
+        </CollapsibleSection>
+      </>,
+      telemetry: <CollapsibleSection title={t("目标进度", "OBJECTIVES")}>
+        {targets.map((item) => <div className="fleet-objective" key={item.id}>
+          <strong>{item.id} · {label(item.title)}</strong><span>{t("剩余耐久", "INTEGRITY")} {op.integrity[item.id]}/{item.integrity}</span>
+        </div>)}
+      </CollapsibleSection>,
+    };
+  }
 
-        <div className="stack commands">
-          <Panel id="sortie-orders" title={op ? t("下一轮指令", "Next sortie orders") : t("出动编组", "Flight assignment")}>
-            {op ? (
-              <div className="rows">
-                {op.frames.map((frame) => (
-                  <article className="frame-row" key={frame.id}>
-                    <div className="row-heading"><h3>{frame.id}</h3><span>{caption(phases[frame.phase])} · {frame.condition}/3</span></div>
-                    {frame.phase !== "lost" && <div className="row-controls">
-                      <label className="check"><input type="checkbox" disabled={op.status === "recalling"} checked={frame.order.repeat}
-                        onChange={(event) => { const repeat = event.currentTarget.checked; setState((current) => updateOrder(current, frame.id, { repeat })); }} />
-                        {t("整备后再次出动", "Relaunch after service")}
-                      </label>
-                      <label>{t("目标分配", "Objective")}
-                        <select value={frame.order.target} disabled={op.status === "recalling"}
-                          onChange={(event) => { const target = event.currentTarget.value; setState((current) => updateOrder(current, frame.id, { target })); }}>
-                          <option value="">{t("自动分配剩余目标", "Assign remaining objective")}</option>
-                          {mission.objectives.map((spec) => <option key={spec.id} value={spec.id} disabled={op.integrity[spec.id] <= 0}>{caption(spec.title)}</option>)}
-                        </select>
-                      </label>
-                      <label>{t("出动节奏", "Sortie pace")}
-                        <select value={frame.order.mode} disabled={op.status === "recalling"}
-                          onChange={(event) => { const mode = event.currentTarget.value === "cautious" ? "cautious" : "normal";
-                            setState((current) => updateOrder(current, frame.id, { mode })); }}>
-                          <option value="normal">{t("标准", "Standard")}</option>
-                          <option value="cautious">{t("稳健", "Cautious")}</option>
-                        </select>
-                      </label>
-                    </div>}
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="mission-brief">
-                <div className="checkboxes">
-                  {frameIds.map((id) => <label key={id}><input type="checkbox" checked={assigned.includes(id)}
-                    onChange={(event) => { const enabled = event.currentTarget.checked;
-                      setAssigned((current) => enabled ? [...current, id] : current.filter((value) => value !== id)); }} />{id}</label>)}
-                </div>
-                <p>{t("已选飞机按计划出动，其他飞机在基地待命。", "Selected aircraft launch on orders. Others remain on standby.")}</p>
-              </div>
-            )}
-          </Panel>
-          <Panel title={t("目标进度", "Objectives")}>
-            {mission.objectives.map((spec, index) => {
-              const remaining = op?.integrity[spec.id] ?? (state.completed.includes(mission.id) ? 0 : spec.integrity);
-              const band = [t("低", "Low"), t("中", "Medium"), t("高", "High")][spec.pressure - 1];
-              const report = fullView ? String(spec.pressure) : state.quality >= 70 || index === 0 ? band : t("未核", "Unknown");
-              return <div className="objective-row" key={spec.id}>
-                <div className="objective-name"><b>{spec.id}</b> {caption(spec.title)}<br /><span className="muted">{t("威胁评级", "Threat rating")} · {report}</span></div>
-                <span className="objective-status"><progress value={remaining} max={spec.integrity} aria-label={caption(spec.title)} />
-                  {remaining}/{spec.integrity}</span>
-              </div>;
-            })}
-          </Panel>
-        </div>
-      </div>
-      {!op && <div className="foot-controls">
-        <label htmlFor="operation-code">{t("行动代码", "Operation code")}</label>
-        <input id="operation-code" value={seedInput} maxLength={36} onChange={(event) => setSeedInput(event.currentTarget.value)} />
-        <button type="button" onClick={newCampaign}>{t("新行动序列", "New campaign")}</button>
-      </div>}
-    </main>
-  );
+  return <FleetTerminal chapter="F-35A" subtitle={t("美国空军 · 机群出动指挥", "U.S. AIR FORCE · SORTIE COMMAND")}
+    seed={state.seed} running={running} speed={speed} onSpeed={setSpeed} view={view} onReset={(seed) => {
+      if ((state.completed.length || state.result) && !window.confirm(t("开始新的行动序列？", "Start a new campaign?"))) return;
+      setState(freshCampaign(seed || "LIGHTNING"));
+      setSelected("survey");
+    }} network={<CampaignNetwork nodes={nodes} edges={edges} selectedId={selected} onSelect={(id) => setSelected(id as MissionId)}
+      resources={<>
+        <span>{t("情报准确度", "INTEL QUALITY")} <strong>{state.quality}%</strong></span>
+        <span>{t("整备席位", "SERVICE BAYS")} <strong>{state.bays}</strong></span>
+      </>}
+      preview={<>
+        <span className="section-kicker">{copy.campaign.previewKicker}</span>
+        <h3>{label(mission.title)}</h3>
+        <p>{label(mission.brief)}</p><p>{label(mission.reward)}</p>
+        <button className="primary-button" type="button" disabled={!available(state, selected)} onClick={() => {
+          setAircraftId("A-01");
+          setState((current) => prepare(current, selected));
+        }}>{copy.campaign.planMission}</button>
+      </>}
+    />} />;
 }
 
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><I18nProvider chapterTitle={chapterTitle}><ViewportScaler responsive><App /></ViewportScaler></I18nProvider></StrictMode>);
